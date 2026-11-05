@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Desarmador de Stickers</title>
+<meta name="description" content="Sube cualquier imagen: busca figuras humanas escondidas, encuentra cosas raras (orbes, reflejos del lente, figuras duplicadas, zonas clonadas o retocadas) y reconstruye cómo se armó.">
+<meta name="theme-color" content="#1F4F46">
+<meta property="og:title" content="Desarmador de Stickers">
+<meta property="og:description" content="Busca figuras ocultas y haz ingeniería inversa de stickers, fotos y portadas, directo en el navegador.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231F4F46'/%3E%3Ccircle cx='20' cy='44' r='8' fill='none' stroke='%23E3A91B' stroke-width='5'/%3E%3Ccircle cx='44' cy='44' r='8' fill='none' stroke='%23E3A91B' stroke-width='5'/%3E%3Cpath d='M25 38 46 12M39 38 18 12' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Ingeniería inversa · stickers y fotos</div>
+      <h1>Desarmador de Stickers</h1>
+      <p class="lede">Sube cualquier imagen: sticker, foto, portada o dibujo. Busca figuras humanas escondidas revisándola girada, en espejo, desenfocada y en silueta; encuentra cosas raras como orbes, reflejos del lente, figuras duplicadas y zonas retocadas; y reconstruye cómo se armó. Todo se procesa en tu dispositivo.</p>
+    </div>
+  </header>
+
+  <label class="drop" id="drop" for="file">
+    <p><b>Arrastra, pega o elige una imagen</b><br><span class="muted">.jpg, .png, .webp (stickers), .gif, .avif, .bmp y cualquier formato que abra tu navegador. Las fotos grandes se reducen solo para analizarlas.</span></p>
+    <span class="btn" role="button">Elegir archivo</span>
+    <input type="file" id="file" accept="image/webp,image/png,image/jpeg,image/gif,image/*">
+  </label>
+
+  <div class="bench">
+    <div class="mat">
+      <div class="mat-head">
+        <div class="tabs" role="tablist" aria-label="Vista">
+          <button class="tab" role="tab" id="t-original" data-view="original" aria-selected="true">Original</button>
+          <button class="tab" role="tab" id="t-figuras" data-view="figuras" aria-selected="false">Figuras</button>
+          <button class="tab" role="tab" id="t-rarezas" data-view="rarezas" aria-selected="false">Rarezas</button>
+          <button class="tab" role="tab" id="t-capas" data-view="capas" aria-selected="false">Piezas</button>
+          <button class="tab" role="tab" id="t-mascara" data-view="mascara" aria-selected="false">Recorte</button>
+          <button class="tab" role="tab" id="t-contorno" data-view="contorno" aria-selected="false">Contorno</button>
+          <button class="tab" role="tab" id="t-ela" data-view="ela" aria-selected="false">Compresión</button>
+        </div>
+      </div>
+      <div class="stage" id="stage"><canvas id="view"></canvas></div>
+      <div class="ruler" id="ruler"><span>0</span><span></span><span></span><span></span><span id="rmax">512 px</span></div>
+      <div class="legend" id="legend"></div>
+    </div>
+
+    <div class="panel" id="panel">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+        <h2 id="fname">—</h2>
+        <span id="sampleFlag" class="sample-flag" hidden>Ejemplo generado · sube el tuyo</span>
+      </div>
+      <p class="verdict" id="verdict">Analizando…</p>
+      <div class="facts" id="facts"></div>
+      <div class="keyline">
+        <span><span class="conf file">archivo</span> leído de los bytes</span>
+        <span><span class="conf meas">medido</span> calculado en los píxeles</span>
+        <span><span class="conf inf">estimado</span> deducción, puede fallar</span>
+      </div>
+    </div>
+  </div>
+
+  <section class="hunt" id="hunt">
+    <div class="sec-head"><h2>Figuras ocultas</h2><span class="muted" style="font-size:.85rem">Detector de anatomía humana aplicado a 8 versiones de la imagen</span></div>
+    <div class="hunt-bar">
+      <button class="btn" id="scanBtn" type="button">Buscar figuras ocultas</button>
+      <label for="sens">Sensibilidad <input type="range" id="sens" min="25" max="80" value="50" step="5"> <span class="mono" id="sensVal">50%</span></label>
+      <div class="progress"><span id="scanStatus">Detecta rostros, torso, pecho, glúteos, zona genital, axilas y pies, aunque estén disimulados.</span><div class="bar"><i id="scanBar"></i></div></div>
+    </div>
+    <div class="figs" id="figs"></div>
+    <div>
+      <h3 style="margin-bottom:8px">Revísala tú</h3>
+      <p class="muted" style="font-size:.85rem;margin-bottom:10px">Las figuras escondidas suelen aparecer al girar la imagen, verla de lejos (desenfocada) o mirar solo su silueta. Toca una vista para verla en grande.</p>
+      <div class="insp" id="insp"></div>
+    </div>
+    <p class="notice">El detector está entrenado con fotos de personas. En dibujos, pinturas o texturas puede marcar formas que solo se parecen (pareidolia) o pasar por alto figuras muy estilizadas. Cada hallazgo es una pista para revisar, no una prueba.</p>
+  </section>
+
+  <section class="hunt" id="rarezas">
+    <div class="sec-head"><h2>Cosas raras en la foto</h2><span class="muted" style="font-size:.85rem">Fenómenos del lente, de la cámara y de la edición</span></div>
+    <p class="muted" id="anomSummary" style="font-size:.9rem">Busca orbes, reflejos del lente, figuras duplicadas o transparentes, zonas clonadas, zonas con grano distinto, franjas de color y rostros en objetos.</p>
+    <div class="figs" id="anoms"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Cómo se armó, paso a paso</h2><span class="muted" style="font-size:.85rem">Orden reconstruido a partir de las huellas que deja cada edición</span></div>
+    <div class="steps" id="steps"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Piezas detectadas</h2><span class="muted" id="piecesNote" style="font-size:.85rem"></span></div>
+    <div class="pieces" id="pieces"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Lo que guarda el archivo</h2><span class="muted" style="font-size:.85rem">Metadatos, paquete de stickers y firmas de apps</span></div>
+    <div class="tablewrap"><table><thead><tr><th>Dato</th><th>Valor</th></tr></thead><tbody id="meta"></tbody></table></div>
+  </section>
+
+  <footer>
+    Límites: el detector de figuras usa el modelo abierto NudeNet (320n) y se descarga una sola vez (unos 22 MB con su motor); funciona sin conexión después. En stickers animados se analiza el primer cuadro. Las capas de un sticker ya exportado están fusionadas, así que las piezas y el orden de los pasos se deducen de bordes, contornos, transparencias y compresión; no son las capas originales del editor. WhatsApp suele borrar los metadatos de las fotos, por eso en muchas fotos reenviadas no aparece la app ni el teléfono.
+  </footer>
+</div>
+<script async src="vendor/ort.wasm.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
