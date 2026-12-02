@@ -49,6 +49,21 @@ Para fotos tomadas sin filtro donde aparece "algo extraño". Cada hallazgo expli
 
 Probado con imágenes de prueba: detecta cada fenómeno sembrado y no marca nada en fotos limpias de referencia. Los resultados son **estimados** y se muestran con fuerza de señal (fuerte, media, débil).
 
+## Forense del archivo
+
+Revisa la estructura del archivo para encontrar los datos y las piezas modificadas:
+
+| Qué extrae | Para qué sirve |
+|---|---|
+| **EXIF completo y GPS** | Cámara, fechas (tomada, digitalizada, modificada), tamaño declarado, ubicación con enlace al mapa |
+| **XMP** | Programa creador, fechas, **historial de edición** (acción, fecha, programa, qué cambió), **documentos combinados** (`DocumentAncestors`), `DerivedFrom`, recorte y ajustes de Camera Raw/Lightroom |
+| **Bloque Photoshop (APP13)** | Versión de Photoshop, calidad de guardado, IPTC (título, autor, descripción), huella MD5 del IPTC (detecta si otro programa lo cambió), **trazados** dibujados con la pluma |
+| **Imágenes escondidas** | Miniatura EXIF, miniatura de Photoshop, vistas previas MPF y JPEG añadidos. Se comparan con la imagen actual: marca en rojo las zonas que cambiaron o detecta si la imagen actual es un recorte |
+| **Datos después del final** | Bytes añadidos tras el fin de la imagen (ZIP, texto, otra imagen) |
+| **Tablas de cuantización** | Si se guardó con libjpeg estándar (apps, web, WhatsApp) o con tablas propias, y la calidad |
+
+Cada hallazgo se clasifica como **fuerte**, **moderado** o **dato**. Se puede descargar: reporte JSON, XMP completo, cada imagen escondida, mapa de cambios, trazados, datos del final y una **copia sin metadatos**. El botón **Descargar esta vista** guarda la vista actual (por ejemplo, el mapa ELA).
+
 ## Ingeniería inversa del archivo
 
 | Área | Detalle |
@@ -92,6 +107,7 @@ desarmador-stickers/
 ├── index.html
 ├── css/styles.css
 ├── js/app.js                 # formatos, píxeles, reporte, escáner de figuras y detector de rarezas
+├── js/forense.js             # EXIF/XMP/IPTC/Photoshop, imágenes escondidas, comparación y trazados
 ├── models/320n.onnx          # detector NudeNet 320n (12 MB)
 ├── vendor/
 │   ├── ort.wasm.min.js       # onnxruntime-web 1.18.0

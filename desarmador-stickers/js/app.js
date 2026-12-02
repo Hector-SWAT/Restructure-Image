@@ -630,6 +630,7 @@ async function handle(file,isSample){
     try{state.views=makeViews(sourceCanvas());renderInsp()}catch(_){}
     try{state.anoms=findAnomalies()}catch(e){console.warn(e);state.anoms=[]}
     renderAnoms();
+    try{if(window.Forense)window.Forense.run(buf,meta,{canvas:sourceCanvas(),origW:ow,origH:oh,name:file.name||'archivo'})}catch(e){console.warn(e)}
     document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.view===state.view)));
     if(!isSample)runScan();
   }catch(err){
@@ -823,6 +824,7 @@ function renderInsp(){
 state.sens=50;
 $('#sens').addEventListener('input',e=>{state.sens=+e.target.value;$('#sensVal').textContent=state.sens+'%';renderFigs();renderAnoms();if(state.view==='figuras')renderView()});
 $('#scanBtn').addEventListener('click',runScan);
+$('#dlView').addEventListener('click',()=>{const v=$('#view');if(!v.width)return;v.toBlob(b=>{if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`${(state.view||'vista')}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},'image/png')});
 
 /* ───────── cosas raras: fenómenos ópticos, de cámara y de edición ───────── */
 const ANOM={

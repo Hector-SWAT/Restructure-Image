@@ -46,6 +46,7 @@
       <div class="stage" id="stage"><canvas id="view"></canvas></div>
       <div class="ruler" id="ruler"><span>0</span><span></span><span></span><span></span><span id="rmax">512 px</span></div>
       <div class="legend" id="legend"></div>
+      <div style="margin-top:8px"><button class="btn ghost sm on-mat" id="dlView" type="button">Descargar esta vista</button></div>
     </div>
 
     <div class="panel" id="panel">
@@ -85,6 +86,27 @@
     <div class="figs" id="anoms"></div>
   </section>
 
+  <section class="hunt" id="forense">
+    <div class="sec-head"><h2>Forense del archivo</h2><span class="muted" style="font-size:.85rem">Metadatos completos, historial de edición, imágenes escondidas y piezas modificadas</span></div>
+    <p class="verdict" id="fxSummary">Sube una imagen para revisar su estructura.</p>
+    <div class="fx-findings" id="fxFindings"></div>
+    <div>
+      <h3 style="margin-bottom:6px">Imágenes escondidas y trazados</h3>
+      <p class="muted" style="font-size:.85rem;margin-bottom:10px">Miniaturas EXIF y de Photoshop, vistas previas y datos añadidos al final. Si el editor no las actualizó, muestran la foto <b>antes</b> de editarla: se comparan con la actual y se marcan las zonas que cambiaron. Toca una imagen para verla en grande.</p>
+      <div class="figs" id="fxEmbedded"></div>
+    </div>
+    <div>
+      <h3 style="margin-bottom:6px">Historial</h3>
+      <div id="fxHistory"></div>
+    </div>
+    <div>
+      <h3 style="margin-bottom:6px">Todos los datos (EXIF, GPS, XMP, IPTC, Photoshop)</h3>
+      <div class="tablewrap"><table><thead><tr><th>Dato</th><th>Valor</th></tr></thead><tbody id="fxTable"></tbody></table></div>
+    </div>
+    <div class="fx-btns" id="fxDownloads"></div>
+    <p class="notice">Los metadatos se pueden borrar o falsificar, y WhatsApp y las redes sociales los eliminan al enviar. Una imagen sin rastros no prueba que sea original; una con rastros prueba que pasó por un programa, no necesariamente que se cambió lo que muestra.</p>
+  </section>
+
   <section>
     <div class="sec-head"><h2>Cómo se armó, paso a paso</h2><span class="muted" style="font-size:.85rem">Orden reconstruido a partir de las huellas que deja cada edición</span></div>
     <div class="steps" id="steps"></div>
@@ -105,6 +127,7 @@
   </footer>
 </div>
 <script async src="vendor/ort.wasm.min.js"></script>
+<script src="js/forense.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
