@@ -380,6 +380,7 @@ const view=$('#view');
 function colorOf(i){return cssv(COLORS[i%COLORS.length])}
 function renderView(){
   const A=state.A;if(!A)return;
+  const ec=$('#elaCtl');if(ec)ec.hidden=state.view!=='ela';
   const {W,H}=A;view.width=W;view.height=H;
   const ctx=view.getContext('2d');ctx.clearRect(0,0,W,H);
   const legend=$('#legend');
@@ -444,11 +445,11 @@ async function computeELA(){
   x.fillStyle='#fff';x.fillRect(0,0,W,H);
   const tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;tmp.getContext('2d').putImageData(state.img,0,0);x.drawImage(tmp,0,0);
   const base=x.getImageData(0,0,W,H);
-  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.9));
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',state.elaQ||0.9));
   const bmp=await createImageBitmap(blob);x.clearRect(0,0,W,H);x.drawImage(bmp,0,0);
   const re=x.getImageData(0,0,W,H);const out=new ImageData(W,H);
   const a=base.data,b=re.data,o=out.data;
-  for(let i=0;i<W*H;i++){const j=i*4;const d=Math.max(Math.abs(a[j]-b[j]),Math.abs(a[j+1]-b[j+1]),Math.abs(a[j+2]-b[j+2]))*14;
+  for(let i=0;i<W*H;i++){const j=i*4;const d=Math.max(Math.abs(a[j]-b[j]),Math.abs(a[j+1]-b[j+1]),Math.abs(a[j+2]-b[j+2]))*(state.elaAmp||14);
     const v=Math.min(255,d);const tr=state.img.data[j+3]<128;
     o[j]=tr?14:Math.min(255,v*1.1);o[j+1]=tr?20:Math.min(255,v*0.85);o[j+2]=tr?18:Math.min(255,v*0.25+(v>200?(v-200)*2:0));o[j+3]=255}
   state.ela=out;
@@ -630,6 +631,9 @@ async function handle(file,isSample){
     try{state.views=makeViews(sourceCanvas());renderInsp()}catch(_){}
     try{state.anoms=findAnomalies()}catch(e){console.warn(e);state.anoms=[]}
     renderAnoms();
+    try{if(window.Stego)window.Stego.run(file,meta)}catch(e){console.warn(e)}
+    try{if(window.Clones)window.Clones.run(sourceCanvas())}catch(e){console.warn(e)}
+    try{if(window.Forense)window.Forense.run(buf,meta,{canvas:sourceCanvas(),origW:ow,origH:oh,name:file.name||'archivo'})}catch(e){console.warn(e)}
     document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.view===state.view)));
     if(!isSample)runScan();
   }catch(err){
@@ -823,6 +827,8 @@ function renderInsp(){
 state.sens=50;
 $('#sens').addEventListener('input',e=>{state.sens=+e.target.value;$('#sensVal').textContent=state.sens+'%';renderFigs();renderAnoms();if(state.view==='figuras')renderView()});
 $('#scanBtn').addEventListener('click',runScan);
+['elaQ','elaAmp'].forEach(id=>$('#'+id).addEventListener('input',()=>{state.elaQ=+$('#elaQ').value/100;state.elaAmp=+$('#elaAmp').value;$('#elaQv').textContent=$('#elaQ').value;$('#elaAv').textContent=$('#elaAmp').value+'×';clearTimeout(state.elaT);state.elaT=setTimeout(()=>{state.ela=null;renderView()},200)}));
+$('#dlView').addEventListener('click',()=>{const v=$('#view');if(!v.width)return;v.toBlob(b=>{if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`${(state.view||'vista')}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},'image/png')});
 
 /* ───────── cosas raras: fenómenos ópticos, de cámara y de edición ───────── */
 const ANOM={

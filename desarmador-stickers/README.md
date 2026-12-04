@@ -49,6 +49,48 @@ Para fotos tomadas sin filtro donde aparece "algo extraño". Cada hallazgo expli
 
 Probado con imágenes de prueba: detecta cada fenómeno sembrado y no marca nada en fotos limpias de referencia. Los resultados son **estimados** y se muestran con fuerza de señal (fuerte, media, débil).
 
+## Datos ocultos (esteganografía LSB)
+
+Detecta mensajes escondidos en el bit menos significativo de los píxeles, con los métodos de [StegExpose](https://github.com/b3dk7/StegExpose) reimplementados en JavaScript:
+
+| Detector | Qué mide |
+|---|---|
+| **Sample Pairs** (Dumitrescu 2003) | Relación estadística entre parejas de píxeles vecinos; estima qué parte de la imagen se modificó |
+| **RS Analysis** (Fridrich 2001) | Grupos regulares y singulares al voltear bits |
+| **Chi-cuadrada** (Westfeld 2000) | Igualdad de valores pares e impares a lo largo de la imagen (curva por tramos). Se muestra aparte porque en fotos de colores suaves da falsas alarmas |
+| **Fusión** | Promedio de Sample Pairs y RS, con **umbral ajustable** (0.20 por defecto, como StegExpose) y tamaño estimado del mensaje |
+
+Además:
+- **Planos de bits** por canal (R, G, B, alfa, bits 0–7), descargables.
+- **Extractor LSB**: prueba más de 40 combinaciones (canales, 1–2 bits, orden de bits, filas o columnas) y reconoce texto, firmas de archivos (ZIP, PNG, PDF…), encabezados de longitud y el formato `longitud:mensaje` de la librería Stegano. Descarga los datos extraídos.
+- **Análisis por lotes** (como StegExpose con una carpeta): tabla ordenada y **reporte CSV**.
+- Lee los píxeles exactos del archivo (sin redimensionar, sin corrección de color ni alfa premultiplicado).
+
+Probado: 0 falsas alarmas en 4 fotos limpias; detecta inserciones del 30 % al 100 %. Las inserciones del 10 % quedan por debajo del umbral 0.20 (bájalo a ~0.12 para buscarlas). Solo aplica a imágenes sin pérdida (PNG, BMP, WebP sin pérdida); en JPEG lo avisa.
+
+## Zonas clonadas
+
+Busca partes copiadas y pegadas dentro de la misma imagen (sello de clonar, pincel corrector, "borrar objetos"): bloques de 8×8 con firma normalizada, orden lexicográfico, votación del desplazamiento y verificación píxel a píxel. Descarta patrones repetitivos (rejas, azulejos, texto) y estructuras alargadas (cuerdas, postes). Muestra cada par unido con una flecha, los dos recortes lado a lado, sensibilidad ajustable y mapa descargable.
+
+## Compresión (ELA)
+
+La vista **Compresión** permite elegir la **calidad de recompresión** (50–98) y la **amplificación**. Una zona pegada brilla distinto en casi todas las calidades; un borde o un texto brilla igual en todas.
+
+## Forense del archivo
+
+Revisa la estructura del archivo para encontrar los datos y las piezas modificadas:
+
+| Qué extrae | Para qué sirve |
+|---|---|
+| **EXIF completo y GPS** | Cámara, fechas (tomada, digitalizada, modificada), tamaño declarado, ubicación con enlace al mapa |
+| **XMP** | Programa creador, fechas, **historial de edición** (acción, fecha, programa, qué cambió), **documentos combinados** (`DocumentAncestors`), `DerivedFrom`, recorte y ajustes de Camera Raw/Lightroom |
+| **Bloque Photoshop (APP13)** | Versión de Photoshop, calidad de guardado, IPTC (título, autor, descripción), huella MD5 del IPTC (detecta si otro programa lo cambió), **trazados** dibujados con la pluma |
+| **Imágenes escondidas** | Miniatura EXIF, miniatura de Photoshop, vistas previas MPF y JPEG añadidos. Se comparan con la imagen actual: marca en rojo las zonas que cambiaron o detecta si la imagen actual es un recorte |
+| **Datos después del final** | Bytes añadidos tras el fin de la imagen (ZIP, texto, otra imagen) |
+| **Tablas de cuantización** | Si se guardó con libjpeg estándar (apps, web, WhatsApp) o con tablas propias, y la calidad |
+
+Cada hallazgo se clasifica como **fuerte**, **moderado** o **dato**. Se puede descargar: reporte JSON, XMP completo, cada imagen escondida, mapa de cambios, trazados, datos del final y una **copia sin metadatos**. El botón **Descargar esta vista** guarda la vista actual (por ejemplo, el mapa ELA).
+
 ## Ingeniería inversa del archivo
 
 | Área | Detalle |
@@ -92,6 +134,9 @@ desarmador-stickers/
 ├── index.html
 ├── css/styles.css
 ├── js/app.js                 # formatos, píxeles, reporte, escáner de figuras y detector de rarezas
+├── js/forense.js             # EXIF/XMP/IPTC/Photoshop, imágenes escondidas, comparación y trazados
+├── js/stego.js               # esteganálisis LSB (Sample Pairs, RS, Chi²), planos de bits, extractor y lotes
+├── js/clones.js              # detección de zonas clonadas (copiar y mover)
 ├── models/320n.onnx          # detector NudeNet 320n (12 MB)
 ├── vendor/
 │   ├── ort.wasm.min.js       # onnxruntime-web 1.18.0

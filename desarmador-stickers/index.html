@@ -46,6 +46,12 @@
       <div class="stage" id="stage"><canvas id="view"></canvas></div>
       <div class="ruler" id="ruler"><span>0</span><span></span><span></span><span></span><span id="rmax">512 px</span></div>
       <div class="legend" id="legend"></div>
+      <div class="ela-ctl" id="elaCtl" hidden>
+        <label>Calidad de recompresión <input type="range" id="elaQ" min="50" max="98" value="90" step="1"> <span class="mono" id="elaQv">90</span></label>
+        <label>Amplificación <input type="range" id="elaAmp" min="4" max="40" value="14" step="1"> <span class="mono" id="elaAv">14×</span></label>
+        <span class="muted-on-mat">Prueba varias calidades: una zona pegada brilla distinto al resto en casi todas; un borde o texto brilla en todas por igual.</span>
+      </div>
+      <div style="margin-top:8px"><button class="btn ghost sm on-mat" id="dlView" type="button">Descargar esta vista</button></div>
     </div>
 
     <div class="panel" id="panel">
@@ -85,6 +91,76 @@
     <div class="figs" id="anoms"></div>
   </section>
 
+  <section class="hunt" id="stego">
+    <div class="sec-head"><h2>Datos ocultos (esteganografía LSB)</h2><span class="muted" style="font-size:.85rem">Métodos de StegExpose: Sample Pairs, RS Analysis y Chi-cuadrada, con fusión y umbral</span></div>
+    <div class="hunt-bar">
+      <label for="sgThr">Umbral <input type="range" id="sgThr" min="0.05" max="0.5" value="0.2" step="0.01"> <span class="mono" id="sgThrVal">0.20</span></label>
+      <span class="muted" style="font-size:.82rem">0.20 es el valor por defecto de StegExpose. Súbelo (~0.25) para menos falsas alarmas; bájalo (~0.15) para no dejar pasar ninguna.</span>
+    </div>
+    <div class="verdict" id="sgVerdict">Sube una imagen para revisarla.</div>
+    <div class="sg-cards" id="sgCards"></div>
+    <div>
+      <h3 style="margin-bottom:6px">Chi-cuadrada a lo largo de la imagen</h3>
+      <p class="muted" style="font-size:.85rem;margin-bottom:6px">Rojo: probabilidad acumulada. Azul: por tramos. Si sube cerca de 1 al principio y luego cae, ahí termina el mensaje escondido.</p>
+      <canvas id="sgChi" class="sg-chi" width="600" height="140"></canvas>
+    </div>
+    <div>
+      <h3 style="margin-bottom:6px">Planos de bits</h3>
+      <div class="hunt-bar">
+        <label>Canal <select id="sgCh"><option value="rgb">RGB</option><option value="0">Rojo</option><option value="1">Verde</option><option value="2">Azul</option><option value="3">Alfa</option></select></label>
+        <label>Bit <input type="range" id="sgBit" min="0" max="7" value="0" step="1"> <span class="mono" id="sgBitVal">0</span></label>
+        <a class="btn ghost sm" id="sgPlaneDl" download="plano.png">Descargar plano</a>
+      </div>
+      <p class="muted" style="font-size:.85rem;margin:6px 0">El bit 0 es el menos significativo. En una imagen limpia se ve como la foto con ruido; si una franja se ve como estática pareja, ahí hay datos.</p>
+      <div id="sgPlane" class="sg-planebox"></div>
+    </div>
+    <div>
+      <h3 style="margin-bottom:6px">Extraer datos escondidos</h3>
+      <p class="muted" style="font-size:.85rem;margin-bottom:8px">Lee los bits bajos en más de 40 combinaciones (canales, 1–2 bits, orden de bits y de lectura) y busca texto, archivos (ZIP, PNG, PDF…) y encabezados de longitud.</p>
+      <div id="sgExtract" class="sg-extract"></div>
+    </div>
+    <div>
+      <h3 style="margin-bottom:6px">Analizar varias imágenes</h3>
+      <p class="muted" style="font-size:.85rem;margin-bottom:8px">Como StegExpose con una carpeta: elige varias imágenes y obtén una tabla ordenada y un reporte CSV.</p>
+      <label class="btn ghost sm" for="sgBatch">Elegir imágenes…</label>
+      <input type="file" id="sgBatch" multiple accept="image/png,image/bmp,image/webp,image/gif,image/jpeg,image/*">
+      <div id="sgBatchOut"></div>
+    </div>
+    <p class="notice">Detecta inserción LSB en imágenes sin pérdida (PNG, BMP, WebP sin pérdida). En JPEG no aplica. Los detectores estiman qué parte de la imagen trae datos; imágenes muy planas, ilustraciones o con ruido artificial pueden dar falsas alarmas.</p>
+  </section>
+
+  <section class="hunt" id="clones">
+    <div class="sec-head"><h2>Zonas clonadas</h2><span class="muted" style="font-size:.85rem">Partes copiadas y pegadas dentro de la misma imagen</span></div>
+    <div class="hunt-bar">
+      <label for="clSens">Sensibilidad <input type="range" id="clSens" min="1" max="10" value="5" step="1"> <span class="mono" id="clSensVal">5</span></label>
+      <a class="btn ghost sm" id="clDl" download="clones.png">Descargar mapa</a>
+    </div>
+    <p class="verdict" id="clSummary">Sube una imagen para revisarla.</p>
+    <div id="clView" class="cl-view"></div>
+    <div class="figs" id="clList"></div>
+  </section>
+
+  <section class="hunt" id="forense">
+    <div class="sec-head"><h2>Forense del archivo</h2><span class="muted" style="font-size:.85rem">Metadatos completos, historial de edición, imágenes escondidas y piezas modificadas</span></div>
+    <p class="verdict" id="fxSummary">Sube una imagen para revisar su estructura.</p>
+    <div class="fx-findings" id="fxFindings"></div>
+    <div>
+      <h3 style="margin-bottom:6px">Imágenes escondidas y trazados</h3>
+      <p class="muted" style="font-size:.85rem;margin-bottom:10px">Miniaturas EXIF y de Photoshop, vistas previas y datos añadidos al final. Si el editor no las actualizó, muestran la foto <b>antes</b> de editarla: se comparan con la actual y se marcan las zonas que cambiaron. Toca una imagen para verla en grande.</p>
+      <div class="figs" id="fxEmbedded"></div>
+    </div>
+    <div>
+      <h3 style="margin-bottom:6px">Historial</h3>
+      <div id="fxHistory"></div>
+    </div>
+    <div>
+      <h3 style="margin-bottom:6px">Todos los datos (EXIF, GPS, XMP, IPTC, Photoshop)</h3>
+      <div class="tablewrap"><table><thead><tr><th>Dato</th><th>Valor</th></tr></thead><tbody id="fxTable"></tbody></table></div>
+    </div>
+    <div class="fx-btns" id="fxDownloads"></div>
+    <p class="notice">Los metadatos se pueden borrar o falsificar, y WhatsApp y las redes sociales los eliminan al enviar. Una imagen sin rastros no prueba que sea original; una con rastros prueba que pasó por un programa, no necesariamente que se cambió lo que muestra.</p>
+  </section>
+
   <section>
     <div class="sec-head"><h2>Cómo se armó, paso a paso</h2><span class="muted" style="font-size:.85rem">Orden reconstruido a partir de las huellas que deja cada edición</span></div>
     <div class="steps" id="steps"></div>
@@ -105,6 +181,9 @@
   </footer>
 </div>
 <script async src="vendor/ort.wasm.min.js"></script>
+<script src="js/forense.js"></script>
+<script src="js/stego.js"></script>
+<script src="js/clones.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
